@@ -1,0 +1,638 @@
+[
+  {
+    "event_type": "user.registered",
+    "producer": "users",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "user_id:uuid",
+      "registered_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "data",
+        "queue": "carsharing.data",
+        "binding_key": "user.registered",
+        "action": "создать карточку документов"
+      }
+    ]
+  },
+  {
+    "event_type": "user.authorized",
+    "producer": "users",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "user_id:uuid",
+      "session_id:uuid",
+      "authorized_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "data",
+        "queue": "carsharing.data",
+        "binding_key": "user.authorized",
+        "action": "зафиксировать вход и обновить сведения об активности"
+      }
+    ]
+  },
+  {
+    "event_type": "documents.uploaded",
+    "producer": "data",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "user_id:uuid",
+      "document_set_id:uuid",
+      "document_refs:array[string]"
+    ],
+    "subscribers": [
+      {
+        "service": "data",
+        "queue": "carsharing.data",
+        "binding_key": "documents.uploaded",
+        "action": "запустить верификацию документов"
+      }
+    ]
+  },
+  {
+    "event_type": "documents.verified",
+    "producer": "data",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "user_id:uuid",
+      "verification_id:uuid",
+      "verified_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "users",
+        "queue": "carsharing.users",
+        "binding_key": "documents.verified",
+        "action": "отметить допуск"
+      },
+      {
+        "service": "booking",
+        "queue": "carsharing.booking",
+        "binding_key": "documents.verified",
+        "action": "обновить проекцию допуска"
+      }
+    ]
+  },
+  {
+    "event_type": "documents.rejected",
+    "producer": "data",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "user_id:uuid",
+      "verification_id:uuid",
+      "reason:string"
+    ],
+    "subscribers": [
+      {
+        "service": "users",
+        "queue": "carsharing.users",
+        "binding_key": "documents.rejected",
+        "action": "снять допуск"
+      },
+      {
+        "service": "booking",
+        "queue": "carsharing.booking",
+        "binding_key": "documents.rejected",
+        "action": "запретить новые бронирования"
+      }
+    ]
+  },
+  {
+    "event_type": "user.blocked",
+    "producer": "data",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "user_id:uuid",
+      "reason:string",
+      "blocked_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "users",
+        "queue": "carsharing.users",
+        "binding_key": "user.blocked",
+        "action": "заблокировать профиль"
+      },
+      {
+        "service": "booking",
+        "queue": "carsharing.booking",
+        "binding_key": "user.blocked",
+        "action": "отменить бронь"
+      },
+      {
+        "service": "rental",
+        "queue": "carsharing.rental",
+        "binding_key": "user.blocked",
+        "action": "зарегистрировать запрет новых аренд"
+      }
+    ]
+  },
+  {
+    "event_type": "car.selected",
+    "producer": "booking",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "user_id:uuid",
+      "car_id:uuid",
+      "tariff_id:uuid"
+    ],
+    "subscribers": [
+      {
+        "service": "tariffs",
+        "queue": "carsharing.tariffs",
+        "binding_key": "car.selected",
+        "action": "подготовить предварительный расчёт"
+      }
+    ]
+  },
+  {
+    "event_type": "booking.created",
+    "producer": "booking",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "booking_id:uuid",
+      "user_id:uuid",
+      "car_id:uuid",
+      "expires_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "booking.created",
+        "action": "установить резерв"
+      },
+      {
+        "service": "rental",
+        "queue": "carsharing.rental",
+        "binding_key": "booking.created",
+        "action": "подготовить данные будущей аренды"
+      }
+    ]
+  },
+  {
+    "event_type": "booking.cancelled",
+    "producer": "booking",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "booking_id:uuid",
+      "car_id:uuid",
+      "reason:string"
+    ],
+    "subscribers": [
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "booking.cancelled",
+        "action": "снять резерв"
+      },
+      {
+        "service": "rental",
+        "queue": "carsharing.rental",
+        "binding_key": "booking.cancelled",
+        "action": "удалить подготовленный черновик"
+      }
+    ]
+  },
+  {
+    "event_type": "booking.expired",
+    "producer": "booking",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "booking_id:uuid",
+      "car_id:uuid",
+      "expired_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "booking.expired",
+        "action": "снять резерв"
+      },
+      {
+        "service": "rental",
+        "queue": "carsharing.rental",
+        "binding_key": "booking.expired",
+        "action": "закрыть черновик"
+      }
+    ]
+  },
+  {
+    "event_type": "rental.inspection_submitted",
+    "producer": "rental",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "rental_id:uuid",
+      "car_id:uuid",
+      "photo_refs:array[string]",
+      "damages:array[string]"
+    ],
+    "subscribers": [
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "rental.inspection_submitted",
+        "action": "сохранить результат осмотра и выявленные повреждения"
+      }
+    ]
+  },
+  {
+    "event_type": "rental.started",
+    "producer": "rental",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "rental_id:uuid",
+      "booking_id:uuid",
+      "user_id:uuid",
+      "car_id:uuid",
+      "tariff_id:uuid",
+      "started_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "booking",
+        "queue": "carsharing.booking",
+        "binding_key": "rental.started",
+        "action": "закрыть бронь"
+      },
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "rental.started",
+        "action": "установить статус rented"
+      }
+    ]
+  },
+  {
+    "event_type": "rental.paused",
+    "producer": "rental",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "rental_id:uuid",
+      "car_id:uuid",
+      "paused_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "tariffs",
+        "queue": "carsharing.tariffs",
+        "binding_key": "rental.paused",
+        "action": "учесть интервал тарифа ожидания"
+      },
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "rental.paused",
+        "action": "обновить состояние"
+      }
+    ]
+  },
+  {
+    "event_type": "rental.resumed",
+    "producer": "rental",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "rental_id:uuid",
+      "car_id:uuid",
+      "resumed_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "tariffs",
+        "queue": "carsharing.tariffs",
+        "binding_key": "rental.resumed",
+        "action": "завершить интервал ожидания"
+      },
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "rental.resumed",
+        "action": "обновить состояние"
+      }
+    ]
+  },
+  {
+    "event_type": "rental.completed",
+    "producer": "rental",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "rental_id:uuid",
+      "user_id:uuid",
+      "car_id:uuid",
+      "tariff_id:uuid",
+      "duration_seconds:int",
+      "distance_km:decimal",
+      "ended_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "tariffs",
+        "queue": "carsharing.tariffs",
+        "binding_key": "rental.completed",
+        "action": "рассчитать итог"
+      },
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "rental.completed",
+        "action": "проверить состояние и обновить доступность"
+      }
+    ]
+  },
+  {
+    "event_type": "tariff.estimate_calculated",
+    "producer": "tariffs",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "user_id:uuid",
+      "car_id:uuid",
+      "tariff_id:uuid",
+      "amount_minor:int",
+      "currency:string"
+    ],
+    "subscribers": [
+      {
+        "service": "booking",
+        "queue": "carsharing.booking",
+        "binding_key": "tariff.estimate_calculated",
+        "action": "показать оценку"
+      },
+      {
+        "service": "rental",
+        "queue": "carsharing.rental",
+        "binding_key": "tariff.estimate_calculated",
+        "action": "сохранить предварительную стоимость"
+      }
+    ]
+  },
+  {
+    "event_type": "tariff.total_calculated",
+    "producer": "tariffs",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "rental_id:uuid",
+      "user_id:uuid",
+      "amount_minor:int",
+      "currency:string"
+    ],
+    "subscribers": [
+      {
+        "service": "finance",
+        "queue": "carsharing.finance",
+        "binding_key": "tariff.total_calculated",
+        "action": "сформировать начисление и инициировать оплату"
+      }
+    ]
+  },
+  {
+    "event_type": "payment.card_bound",
+    "producer": "finance",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "user_id:uuid",
+      "payment_method_id:uuid",
+      "card_last4:string"
+    ],
+    "subscribers": [
+      {
+        "service": "users",
+        "queue": "carsharing.users",
+        "binding_key": "payment.card_bound",
+        "action": "сохранить маскированное представление способа оплаты"
+      }
+    ]
+  },
+  {
+    "event_type": "payment.succeeded",
+    "producer": "finance",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "payment_id:uuid",
+      "rental_id:uuid",
+      "user_id:uuid",
+      "amount_minor:int",
+      "currency:string"
+    ],
+    "subscribers": [
+      {
+        "service": "rental",
+        "queue": "carsharing.rental",
+        "binding_key": "payment.succeeded",
+        "action": "отметить оплату"
+      },
+      {
+        "service": "data",
+        "queue": "carsharing.data",
+        "binding_key": "payment.succeeded",
+        "action": "обновить сведения о задолженности"
+      }
+    ]
+  },
+  {
+    "event_type": "payment.failed",
+    "producer": "finance",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "payment_id:uuid",
+      "rental_id:uuid",
+      "user_id:uuid",
+      "reason:string",
+      "amount_minor:int"
+    ],
+    "subscribers": [
+      {
+        "service": "data",
+        "queue": "carsharing.data",
+        "binding_key": "payment.failed",
+        "action": "зафиксировать задолженность"
+      },
+      {
+        "service": "users",
+        "queue": "carsharing.users",
+        "binding_key": "payment.failed",
+        "action": "обновить финансовый статус"
+      }
+    ]
+  },
+  {
+    "event_type": "payment.refunded",
+    "producer": "finance",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "payment_id:uuid",
+      "refund_id:uuid",
+      "rental_id:uuid",
+      "user_id:uuid",
+      "amount_minor:int"
+    ],
+    "subscribers": [
+      {
+        "service": "rental",
+        "queue": "carsharing.rental",
+        "binding_key": "payment.refunded",
+        "action": "отразить возврат"
+      },
+      {
+        "service": "data",
+        "queue": "carsharing.data",
+        "binding_key": "payment.refunded",
+        "action": "скорректировать задолженность"
+      }
+    ]
+  },
+  {
+    "event_type": "fine.assessed",
+    "producer": "finance",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "fine_id:uuid",
+      "rental_id:uuid",
+      "user_id:uuid",
+      "amount_minor:int",
+      "reason:string"
+    ],
+    "subscribers": [
+      {
+        "service": "data",
+        "queue": "carsharing.data",
+        "binding_key": "fine.assessed",
+        "action": "пересчитать задолженность"
+      },
+      {
+        "service": "users",
+        "queue": "carsharing.users",
+        "binding_key": "fine.assessed",
+        "action": "отобразить штраф"
+      }
+    ]
+  },
+  {
+    "event_type": "car.location_updated",
+    "producer": "fleet",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "car_id:uuid",
+      "latitude:decimal",
+      "longitude:decimal",
+      "observed_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "booking",
+        "queue": "carsharing.booking",
+        "binding_key": "car.location_updated",
+        "action": "обновить проекцию расположения доступных автомобилей"
+      }
+    ]
+  },
+  {
+    "event_type": "car.fuel_updated",
+    "producer": "fleet",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "car_id:uuid",
+      "fuel_percent:decimal",
+      "observed_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "car.fuel_updated",
+        "action": "проверить порог топлива и сформировать заявку на заправку"
+      }
+    ]
+  },
+  {
+    "event_type": "car.availability_changed",
+    "producer": "fleet",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "car_id:uuid",
+      "status:string",
+      "changed_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "booking",
+        "queue": "carsharing.booking",
+        "binding_key": "car.availability_changed",
+        "action": "обновить список доступных автомобилей"
+      }
+    ]
+  },
+  {
+    "event_type": "refuel.requested",
+    "producer": "fleet",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "request_id:uuid",
+      "car_id:uuid",
+      "fuel_percent:decimal"
+    ],
+    "subscribers": [
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "refuel.requested",
+        "action": "создать задание в модуле обслуживания и назначить исполнителя"
+      }
+    ]
+  },
+  {
+    "event_type": "car.refueled",
+    "producer": "fleet",
+    "exchange": "carsharing.events",
+    "exchange_type": "direct",
+    "data_fields": [
+      "request_id:uuid",
+      "car_id:uuid",
+      "fuel_percent:decimal",
+      "completed_at:datetime"
+    ],
+    "subscribers": [
+      {
+        "service": "fleet",
+        "queue": "carsharing.fleet",
+        "binding_key": "car.refueled",
+        "action": "закрыть заявку и пересчитать доступность"
+      },
+      {
+        "service": "booking",
+        "queue": "carsharing.booking",
+        "binding_key": "car.refueled",
+        "action": "обновить состояние"
+      }
+    ]
+  }
+]

@@ -1,0 +1,3 @@
+{"at": "2026-11-09T21:26:59.843407+00:00", "worker": "worker-1", "status": "WAITING", "queue": "ikbo-64-23_kozlov", "variant": 4, "prefetch": 1, "auto_ack": false}
+{"at": "2026-11-09T21:27:00.192990+00:00", "worker": "worker-1", "status": "RECEIVED", "message_id": "165cca1a-15d4-4e48-bcad-47e5b1cd0966", "body": "2", "delay_seconds": 2.0, "redelivered": false}
+{"at": "2026-11-09T21:27:02.195237+00:00", "worker": "worker-1", "status": "ACK", "message_id": "165cca1a-15d4-4e48-bcad-47e5b1cd0966", "elapsed_seconds": 2.002}

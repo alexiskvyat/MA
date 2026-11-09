@@ -1,0 +1,3 @@
+{"at": "2026-11-09T21:26:56.412800+00:00", "worker": "worker-1", "status": "WAITING", "queue": "ikbo-64-23_kozlov", "variant": 3, "prefetch": 1, "auto_ack": false}
+{"at": "2026-11-09T21:26:56.623126+00:00", "worker": "worker-1", "status": "RECEIVED", "message_id": "725a89fe-b6bc-481c-bf2b-b43651a6ed85", "body": "Аренда завершена", "delay_seconds": 3, "redelivered": false}
+{"at": "2026-11-09T21:26:59.626402+00:00", "worker": "worker-1", "status": "ACK", "message_id": "725a89fe-b6bc-481c-bf2b-b43651a6ed85", "elapsed_seconds": 3.003}

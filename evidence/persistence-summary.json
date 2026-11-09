@@ -1,0 +1,8 @@
+{
+  "name": "ikbo-64-23_kozlov",
+  "durable": true,
+  "auto_delete": false,
+  "messages_ready": 1,
+  "messages_unacknowledged": 0,
+  "messages": 1
+}
